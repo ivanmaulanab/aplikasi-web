@@ -1,21 +1,16 @@
-﻿<?php
+<?php
 
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoomController;
-use App\Models\Booking;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect()->route('rooms.index'))->name('home');
 
-Route::get('/dashboard', function () {
-    $user  = auth()->user();$query = $user->isAdmin() ? Booking::query() : $user->bookings();
-
-    return view('dashboard', [
-        'total'   => (clone \$query)->count(),
-        'pending' => (clone \$query)->where('status', 'pending')->count(),
-    ]);
-})->middleware('auth')->name('dashboard');
+Route::get('/dashboard', DashboardController::class)
+    ->middleware('auth')
+    ->name('dashboard');
 
 Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::resource('rooms', RoomController::class)->except(['index', 'show']);
@@ -26,10 +21,13 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 Route::resource('rooms', RoomController::class)->only(['index', 'show']);
 
 Route::middleware('auth')->group(function () {
-    Route::resource('bookings', BookingController::class)->except(['show']);
+    Route::resource('bookings', BookingController::class);
+    Route::patch('bookings/{booking}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
+    Route::get('bookings/{booking}/document', [BookingController::class, 'downloadDocument'])->name('bookings.document');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 

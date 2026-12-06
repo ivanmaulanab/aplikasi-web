@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 namespace App\Http\Controllers\Auth;
 
@@ -13,14 +13,16 @@ class AuthenticatedSessionController extends Controller
         return view('auth.login');
     }
 
-    public function store(Request \$request)
+    public function store(Request $request)
     {
-        $credentials =$request->validate([
+        $credentials = $request->validate([
             'email'    => ['required', 'email'],
             'password' => ['required'],
         ]);
 
-        if (Auth::attempt(\$credentials, $request->boolean('remember'))) {$request->session()->regenerate();
+        if (Auth::attempt($credentials, $request->boolean('remember'))) {
+            $request->session()->regenerate();
+
             return redirect()->intended(route('dashboard'));
         }
 
@@ -29,10 +31,12 @@ class AuthenticatedSessionController extends Controller
         ])->onlyInput('email');
     }
 
-    public function destroy(Request \$request)
+    public function destroy(Request $request)
     {
         Auth::guard('web')->logout();
-        $request->session()->invalidate();$request->session()->regenerateToken();
-        return redirect('/');
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login');
     }
 }

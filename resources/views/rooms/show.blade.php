@@ -1,96 +1,92 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Detail Ruangan</title>
+@extends('layouts.app')
 
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background: #f4f6f8;
-            margin: 0;
-            padding: 40px;
-        }
+@section('title', 'Detail Ruangan - SIPINJAM')
 
-        .container {
-            max-width: 700px;
-            margin: auto;
-            background: white;
-            padding: 30px;
-            border-radius: 12px;
-        }
-
-        h1 {
-            margin-top: 0;
-            margin-bottom: 25px;
-        }
-
-        .detail {
-            margin-bottom: 18px;
-        }
-
-        .label {
-            font-weight: bold;
-            margin-bottom: 5px;
-        }
-
-        .value {
-            padding: 12px;
-            background: #f8fafc;
-            border-radius: 6px;
-        }
-
-        .button {
-            display: inline-block;
-            margin-top: 15px;
-            padding: 10px 16px;
-            background: #2563eb;
-            color: white;
-            text-decoration: none;
-            border-radius: 6px;
-        }
-    </style>
-</head>
-
-<body>
-
-<div class="container">
-
-    <h1>Detail Ruangan</h1>
-
-    <div class="detail">
-        <div class="label">Nama Ruangan</div>
-        <div class="value">{{ $room->name }}</div>
+@section('content')
+<div class="max-w-4xl mx-auto space-y-6">
+    <div>
+        <a href="{{ route('rooms.index') }}" class="text-sm font-semibold text-blue-600 hover:underline">&larr; Kembali ke Daftar Ruangan</a>
     </div>
 
-    <div class="detail">
-        <div class="label">Kapasitas</div>
-        <div class="value">{{ $room->capacity }} orang</div>
-    </div>
+    <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+        @if ($imageUrl)
+            <img src="{{ $imageUrl }}" alt="Foto {{ $room->name }}" class="w-full h-64 object-cover border-b border-slate-200">
+        @endif
 
-    <div class="detail">
-        <div class="label">Lokasi</div>
-        <div class="value">{{ $room->location }}</div>
-    </div>
+        <div class="p-6 space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                <div>
+                    <h1 class="text-2xl font-bold text-slate-900">{{ $room->name }}</h1>
+                    <p class="text-sm text-slate-500 mt-1">{{ $room->location }}</p>
+                </div>
+                <x-status-badge :status="$room->is_available ? 'available' : 'unavailable'" />
+            </div>
 
-    <div class="detail">
-        <div class="label">Fasilitas</div>
-        <div class="value">{{ $room->facilities ?? '-' }}</div>
-    </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 rounded-xl p-4 text-sm">
+                <div>
+                    <p class="text-slate-500 text-xs font-semibold uppercase">Kapasitas</p>
+                    <p class="font-semibold text-slate-900 mt-1">{{ $room->capacity }} orang</p>
+                </div>
+                <div>
+                    <p class="text-slate-500 text-xs font-semibold uppercase">Fasilitas</p>
+                    <p class="font-semibold text-slate-900 mt-1">{{ $room->facilities ?: '-' }}</p>
+                </div>
+                @if ($room->description)
+                    <div class="sm:col-span-2">
+                        <p class="text-slate-500 text-xs font-semibold uppercase">Deskripsi</p>
+                        <p class="text-slate-700 mt-1">{{ $room->description }}</p>
+                    </div>
+                @endif
+            </div>
 
-    <div class="detail">
-        <div class="label">Status</div>
-        <div class="value">
-            {{ $room->is_available ? 'Tersedia' : 'Tidak tersedia' }}
+            <div class="flex flex-wrap gap-3">
+                @auth
+                    @if ($room->is_available)
+                        <a href="{{ route('bookings.create', ['room_id' => $room->id]) }}"
+                           class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition">
+                            Ajukan Peminjaman Ruang Ini
+                        </a>
+                    @endif
+                @else
+                    <a href="{{ route('login') }}"
+                       class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition">
+                        Masuk untuk Mengajukan Peminjaman
+                    </a>
+                @endauth
+            </div>
         </div>
     </div>
 
-    <a href="{{ route('rooms.index') }}" class="button">
-        Kembali ke Daftar
-    </a>
-
+    <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200">
+            <h2 class="text-base font-bold text-slate-900">Jadwal Terpakai / Menunggu Persetujuan</h2>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                    <tr>
+                        <th class="px-6 py-3 font-semibold">Tanggal</th>
+                        <th class="px-6 py-3 font-semibold">Waktu</th>
+                        <th class="px-6 py-3 font-semibold">Kegiatan</th>
+                        <th class="px-6 py-3 font-semibold">Status</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @forelse ($upcomingBookings as $booking)
+                        <tr>
+                            <td class="px-6 py-3 text-slate-700">{{ $booking->booking_date?->format('d/m/Y') }}</td>
+                            <td class="px-6 py-3 text-slate-700">{{ $booking->start_time }} - {{ $booking->end_time }}</td>
+                            <td class="px-6 py-3 font-medium text-slate-900">{{ $booking->activity_name }}</td>
+                            <td class="px-6 py-3"><x-status-badge :status="$booking->status" /></td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="4" class="px-6 py-6 text-center text-slate-500">Belum ada jadwal peminjaman aktif pada ruangan ini.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
 </div>
-
-</body>
-</html>
+@endsection

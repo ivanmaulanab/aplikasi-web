@@ -1,37 +1,91 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard - SIPINJAM</title>
-    <style>
-        body { font-family: Arial, sans-serif; background: whitesmoke; margin: 0; padding: 24px; }
-        .nav { max-width: 900px; margin: 0 auto 16px auto; background: white; padding: 12px 20px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
-        .nav a { margin-right: 12px; text-decoration: none; color: royalblue; font-weight: bold; }
-        .card { background: white; max-width: 900px; margin: 0 auto; padding: 24px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
-        .btn-danger { background: crimson; color: white; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: bold; }
-    </style>
-</head>
-<body>
-<div class="nav">
-    <div>
-        <a href="{{ route('rooms.index') }}">Daftar Ruang</a>
-        <a href="{{ route('dashboard') }}">Dashboard</a>
-        <a href="{{ route('bookings.index') }}">Pengajuan</a>
+@extends('layouts.app')
+
+@section('title', 'Dashboard - SIPINJAM')
+
+@section('content')
+<div class="space-y-6">
+    <div class="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900">
+                {{ $user->isAdmin() ? 'Dashboard Pengelola Fasilitas' : 'Dashboard Peminjam' }}
+            </h1>
+            <p class="text-sm text-slate-600 mt-1">
+                Halo, <span class="font-semibold text-slate-900">{{ $user->name }}</span>
+                ({{ $user->roleLabel() }})
+            </p>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+            <a href="{{ route('bookings.create') }}"
+               class="inline-flex items-center px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition">
+                + Ajukan Peminjaman
+            </a>
+            @if ($user->isAdmin())
+                <a href="{{ route('rooms.create') }}"
+                   class="inline-flex items-center px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition">
+                    + Tambah Ruangan
+                </a>
+            @endif
+        </div>
     </div>
-    <div>
-        <span>{{ auth()->user()->name }} ({{ auth()->user()->role }})</span>
-        <form action="{{ route('logout') }}" method="POST" style="display:inline; margin-left: 10px;">
-            @csrf
-            <button type="submit" class="btn-danger">Keluar</button>
-        </form>
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white border border-slate-200 rounded-2xl p-5">
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Total Pengajuan</p>
+            <p class="text-3xl font-bold text-slate-900 mt-2">{{ $total }}</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-5">
+            <p class="text-xs font-semibold uppercase tracking-wide text-amber-600">Menunggu</p>
+            <p class="text-3xl font-bold text-amber-700 mt-2">{{ $pending }}</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-5">
+            <p class="text-xs font-semibold uppercase tracking-wide text-emerald-600">Disetujui</p>
+            <p class="text-3xl font-bold text-emerald-700 mt-2">{{ $approved }}</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-5">
+            <p class="text-xs font-semibold uppercase tracking-wide text-blue-600">Ruang Tersedia</p>
+            <p class="text-3xl font-bold text-blue-700 mt-2">{{ $availableRooms }} / {{ $totalRooms }}</p>
+        </div>
+    </div>
+
+    <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+            <h2 class="text-base font-bold text-slate-900">Pengajuan Terbaru</h2>
+            <a href="{{ route('bookings.index') }}" class="text-sm font-semibold text-blue-600 hover:underline">Lihat Semua</a>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                    <tr>
+                        <th class="px-6 py-3 font-semibold">Kegiatan</th>
+                        <th class="px-6 py-3 font-semibold">Ruangan</th>
+                        <th class="px-6 py-3 font-semibold">Tanggal</th>
+                        <th class="px-6 py-3 font-semibold">Waktu</th>
+                        <th class="px-6 py-3 font-semibold">Status</th>
+                        <th class="px-6 py-3 font-semibold text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @forelse ($recentBookings as $booking)
+                        <tr class="hover:bg-slate-50/70">
+                            <td class="px-6 py-3 font-medium text-slate-900">{{ $booking->activity_name }}</td>
+                            <td class="px-6 py-3 text-slate-600">{{ $booking->room->name ?? '-' }}</td>
+                            <td class="px-6 py-3 text-slate-600">{{ $booking->booking_date?->format('d/m/Y') }}</td>
+                            <td class="px-6 py-3 text-slate-600">{{ $booking->start_time }} - {{ $booking->end_time }}</td>
+                            <td class="px-6 py-3"><x-status-badge :status="$booking->status" /></td>
+                            <td class="px-6 py-3 text-right">
+                                <a href="{{ route('bookings.show', $booking) }}" class="text-blue-600 font-semibold hover:underline">Detail</a>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="6" class="px-6 py-8 text-center text-slate-500">Belum ada pengajuan peminjaman.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>
-<div class="card">
-    <h2>Dashboard SIPINJAM</h2>
-    <p>Halo, <strong>{{ Auth::user()->name }}</strong> ({{ Auth::user()->role }})</p>
-    <p>Total pengajuan: <strong>{{ $total ?? 0 }}</strong></p>
-    <p>Menunggu persetujuan: <strong>{{ $pending ?? 0 }}</strong></p>
-</div>
-</body>
-</html>
+@endsection

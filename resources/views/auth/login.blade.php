@@ -1,44 +1,48 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Masuk - SIPINJAM</title>
-    <style>
-        body { font-family: Arial, sans-serif; background: whitesmoke; margin: 0; padding: 40px 16px; }
-        .card { background: white; max-width: 420px; margin: 0 auto; padding: 24px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
-        .form-group { margin-bottom: 14px; }
-        label { display: block; font-weight: bold; margin-bottom: 6px; }
-        input { width: 100%; padding: 10px; border: 1px solid silver; border-radius: 6px; box-sizing: border-box; }
-        .btn { width: 100%; background: royalblue; color: white; padding: 10px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
-        .error { background: mistyrose; color: darkred; padding: 10px; border-radius: 6px; margin-bottom: 14px; }
-    </style>
-</head>
-<body>
-<div class="card">
-    <h2>Masuk ke SIPINJAM</h2>
-    @if (\$errors->any())
-        <div class="error">
-            @foreach ($errors->all() as$err)
-                <div>{{ \$err }}</div>
+@extends('layouts.app')
+
+@section('title', 'Masuk - SIPINJAM')
+
+@section('content')
+<div class="max-w-md mx-auto mt-6 bg-white border border-slate-200 rounded-2xl shadow-sm p-6 sm:p-8">
+    <h1 class="text-xl font-bold text-slate-900">Masuk ke SIPINJAM</h1>
+    <p class="text-sm text-slate-500 mt-1 mb-6">Gunakan akun kampus Anda untuk mengajukan atau mengelola peminjaman.</p>
+
+    @if ($errors->any())
+        <div class="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 space-y-1">
+            @foreach ($errors->all() as $err)
+                <div>{{ $err }}</div>
             @endforeach
         </div>
     @endif
-    <form method="POST" action="{{ route('login') }}">
+
+    <form method="POST" action="{{ route('login') }}" class="space-y-4">
         @csrf
-        <div class="form-group">
-            <label>Email</label>
-            <input type="email" name="email" value="{{ old('email') }}" required autofocus>
+        <div>
+            <label for="email" class="block text-sm font-semibold text-slate-700 mb-1">Email</label>
+            <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus
+                   class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
         </div>
-        <div class="form-group">
-            <label>Password</label>
-            <input type="password" name="password" required>
+
+        <div>
+            <label for="password" class="block text-sm font-semibold text-slate-700 mb-1">Password</label>
+            <input id="password" type="password" name="password" required
+                   class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
         </div>
-        <button type="submit" class="btn">Masuk</button>
+
+        <label class="inline-flex items-center gap-2 text-sm text-slate-600">
+            <input type="checkbox" name="remember" class="rounded border-slate-300 text-blue-600">
+            <span>Ingat saya</span>
+        </label>
+
+        <button type="submit"
+                class="w-full rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm py-2.5 transition">
+            Masuk
+        </button>
     </form>
-    <p style="margin-top:16px; text-align:center;">
-        Belum punya akun? <a href="{{ route('register') }}">Daftar di sini</a> | <a href="{{ route('rooms.index') }}">Daftar Ruang</a>
+
+    <p class="mt-6 text-center text-sm text-slate-600">
+        Belum punya akun?
+        <a href="{{ route('register') }}" class="font-semibold text-blue-600 hover:underline">Daftar di sini</a>
     </p>
 </div>
-</body>
-</html>
+@endsection

@@ -12,8 +12,18 @@ class Room extends Model
         'capacity',
         'location',
         'facilities',
+        'description',
+        'image_path',
         'is_available',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'capacity' => 'integer',
+            'is_available' => 'boolean',
+        ];
+    }
 
     public function bookings(): HasMany
     {

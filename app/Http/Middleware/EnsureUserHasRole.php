@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 namespace App\Http\Middleware;
 
@@ -8,11 +8,11 @@ use Symfony\Component\HttpFoundation\Response;
 
 class EnsureUserHasRole
 {
-    public function handle(Request \$request, Closure $next, string ...$roles): Response
+    public function handle(Request $request, Closure $next, string ...$roles): Response
     {
-        $user =$request->user();
+        $user = $request->user();
 
-        if (! \$user || ! in_array($user->role,$roles, true)) {
+        if (! $user || ! $user->hasRole(...$roles)) {
             abort(403, 'Anda tidak memiliki hak akses ke halaman ini.');
         }
 
