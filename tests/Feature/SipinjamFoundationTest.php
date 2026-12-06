@@ -158,6 +158,27 @@ class SipinjamFoundationTest extends TestCase
         $this->assertSame('Ruangan sedang dipakai untuk perawatan AC.', $secondBooking->fresh()->rejection_reason);
     }
 
+    public function test_booking_rejects_supporting_documents_over_four_megabytes(): void
+    {
+        $student = User::factory()->create(['role' => 'mahasiswa']);
+        $room = Room::create([
+            'name' => 'Ruang Uji',
+            'capacity' => 30,
+            'location' => 'Gedung Uji',
+            'is_available' => true,
+        ]);
+
+        $this->actingAs($student)->post(route('bookings.store'), [
+            'room_id' => $room->id,
+            'activity_name' => 'Pengujian ukuran dokumen',
+            'booking_date' => now()->addDays(2)->toDateString(),
+            'start_time' => '09:00',
+            'end_time' => '10:00',
+            'participants' => 10,
+            'supporting_document' => UploadedFile::fake()->create('surat.pdf', 4097, 'application/pdf'),
+        ])->assertSessionHasErrors('supporting_document');
+    }
+
     public function test_profile_page_and_avatar_upload_validation_work(): void
     {
         Storage::fake('public');

@@ -225,12 +225,12 @@ class BookingController extends Controller
             'end_time' => ['required', 'regex:/^\d{2}:\d{2}(:\d{2})?$/', 'after:start_time'],
             'participants' => ['required', 'integer', 'min:1'],
             'notes' => ['nullable', 'string', 'max:2000'],
-            'supporting_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'supporting_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:4096'],
         ], [
             'booking_date.after_or_equal' => 'Tanggal peminjaman minimal hari ini.',
             'end_time.after' => 'Jam selesai harus lebih akhir daripada jam mulai.',
             'supporting_document.mimes' => 'Dokumen pendukung harus berformat PDF, JPG, atau PNG.',
-            'supporting_document.max' => 'Ukuran dokumen pendukung maksimal 5 MB.',
+            'supporting_document.max' => 'Ukuran dokumen pendukung maksimal 4 MB.',
         ]);
     }
 

@@ -83,6 +83,35 @@ npm install
 npm run dev
 ```
 
+## Deployment Vercel (Laravel + FrankenPHP)
+
+Vercel mendeteksi `Dockerfile.vercel` dan menggunakan Container Runtime, bukan preset Vite statis. `vercel.json` juga menetapkan framework `container`; jangan mengatur Output Directory ke `dist` atau `public/build`. Vite membangun asset ke `public/build`, lalu FrankenPHP menyajikan `public/` dan meneruskan route Laravel ke `public/index.php`.
+
+Container Runtime Vercel berstatus beta dan menerapkan batasan Vercel Functions. Aktifkan Fluid Compute untuk project, gunakan root direktori repository, lalu pastikan Framework Preset di dashboard adalah **Container**. Container harus melayani port 80. Build lokal Docker membutuhkan Docker Desktop; tidak ada deployment yang dijalankan dalam perubahan ini.
+
+Tambahkan variabel berikut pada **Project Settings → Environment Variables** untuk Production dan Preview sesuai kebutuhan:
+
+| Variabel | Nilai |
+| --- | --- |
+| `APP_ENV` | `production` |
+| `APP_DEBUG` | `false` |
+| `APP_KEY` | Hasil `php artisan key:generate --show`; simpan sebagai Secret di Vercel, jangan commit |
+| `APP_URL` | URL deployment/production |
+| `DB_CONNECTION` | `pgsql` |
+| `DB_URL` | Connection string dari Neon, termasuk `sslmode=require`; simpan sebagai Secret |
+| `DB_SSLMODE` | `require` |
+| `SESSION_DRIVER` | `database` |
+| `SESSION_SECURE_COOKIE` | `true` |
+| `CACHE_STORE` | `database` |
+| `QUEUE_CONNECTION` | `database` |
+| `LOG_CHANNEL` | `stderr` |
+
+Database config Laravel menerima `DB_URL` (atau `DATABASE_URL`) dan sudah memiliki koneksi PostgreSQL. Jalankan `php artisan migrate --force` **sekali terhadap database Neon yang benar** sebelum melayani aplikasi; migrasi tidak dijalankan saat image dibangun atau setiap request. Tempatkan region Vercel sedekat mungkin dengan region Neon.
+
+Filesystem production diarahkan ke `r2` secara default agar upload tidak jatuh ke filesystem sementara container. Untuk Cloudflare R2, set `FILESYSTEM_DISK`, `UPLOAD_PUBLIC_DISK`, dan `UPLOAD_PRIVATE_DISK` ke `r2`, lalu tambahkan `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_ENDPOINT` dan `R2_PUBLIC_URL` bila asset publik digunakan. Untuk AWS S3, set ketiga disk variable ke `s3` dan isi `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, `AWS_BUCKET` serta `AWS_URL` opsional. Simpan seluruh kredensial sebagai Secret di Vercel. Adapter Flysystem untuk R2/S3 sudah tercantum di Composer; jangan aktifkan upload production sebelum bucket dan kredensial tersedia.
+
+Vercel membatasi request body Container hingga 4,5 MB. Dokumen pendukung Laravel dibatasi menjadi 4 MB; file lebih besar harus diunggah langsung ke object storage (misalnya melalui signed URL), bukan melalui request PHP/Vercel.
+
 ## Pertemuan 03: Information Architecture, Wireframe & Prototype
 
 Pada Pertemuan 3, proyek **SIPINJAM (Sistem Peminjaman Ruang dan Peralatan Kampus)** berfokus pada perancangan arsitektur informasi, alur interaksi pengguna, wireframe beresolusi terstandarisasi, dan spesifikasi prototipe interaktif pada branch `risky-job3`.

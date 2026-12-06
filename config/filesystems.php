@@ -1,5 +1,18 @@
 <?php
 
+$configuredFilesystemDisk = env('FILESYSTEM_DISK');
+$production = env('APP_ENV') === 'production';
+
+if ($production && ! in_array($configuredFilesystemDisk, ['r2', 's3'], true)) {
+    $configuredFilesystemDisk = 'r2';
+} else {
+    $configuredFilesystemDisk ??= 'local';
+}
+
+$externalFilesystemDisk = in_array($configuredFilesystemDisk, ['r2', 's3'], true)
+    ? $configuredFilesystemDisk
+    : null;
+
 return [
 
     /*
@@ -8,7 +21,7 @@ return [
     |--------------------------------------------------------------------------
     */
 
-    'default' => env('FILESYSTEM_DISK', 'local'),
+    'default' => $configuredFilesystemDisk,
 
     /*
     |--------------------------------------------------------------------------
@@ -23,8 +36,8 @@ return [
     */
 
     'uploads' => [
-        'public_disk' => env('UPLOAD_PUBLIC_DISK', env('FILESYSTEM_DISK') === 's3' ? 's3' : 'public'),
-        'private_disk' => env('UPLOAD_PRIVATE_DISK', env('FILESYSTEM_DISK') === 's3' ? 's3' : 'local'),
+        'public_disk' => env('UPLOAD_PUBLIC_DISK', $externalFilesystemDisk ?? 'public'),
+        'private_disk' => env('UPLOAD_PRIVATE_DISK', $externalFilesystemDisk ?? 'local'),
     ],
 
     /*
