@@ -129,10 +129,33 @@ class SipinjamFoundationTest extends TestCase
         $this->actingAs($student)->get(route('bookings.show', $booking))->assertOk();
         $this->actingAs($student)->get(route('bookings.document', $booking))->assertOk();
 
-        // Admin can approve and reject
+        // Admin can approve
         $this->actingAs($admin)->patch(route('bookings.approve', $booking))->assertRedirect();
         $this->assertSame('approved', $booking->fresh()->status);
         $this->assertSame($admin->id, $booking->fresh()->reviewed_by);
+
+        // Borrower can cancel approved booking; admin can reject another booking with reason
+        $this->actingAs($student)->patch(route('bookings.cancel', $booking))->assertRedirect();
+        $this->assertSame('cancelled', $booking->fresh()->status);
+        $this->assertNotNull($booking->fresh()->cancelled_at);
+
+        $secondDate = now()->addDays(3)->toDateString();
+        $this->actingAs($otherStudent)->post(route('bookings.store'), [
+            'room_id' => $room->id,
+            'activity_name' => 'Rapat Fakultas',
+            'booking_date' => $secondDate,
+            'start_time' => '13:00',
+            'end_time' => '15:00',
+            'participants' => 15,
+        ])->assertRedirect(route('bookings.index'));
+
+        $secondBooking = Booking::where('activity_name', 'Rapat Fakultas')->firstOrFail();
+        $this->actingAs($admin)->patch(route('bookings.reject', $secondBooking), [
+            'rejection_reason' => 'Ruangan sedang dipakai untuk perawatan AC.',
+        ])->assertRedirect();
+
+        $this->assertSame('rejected', $secondBooking->fresh()->status);
+        $this->assertSame('Ruangan sedang dipakai untuk perawatan AC.', $secondBooking->fresh()->rejection_reason);
     }
 
     public function test_profile_page_and_avatar_upload_validation_work(): void
@@ -151,7 +174,11 @@ class SipinjamFoundationTest extends TestCase
             'avatar' => $badFile,
         ])->assertSessionHasErrors('avatar');
 
-        $avatar = UploadedFile::fake()->image('avatar.png', 200, 200);
+        // Minimal valid 1x1 PNG binary (does not require PHP GD extension)
+        $pngBytes = base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
+        );
+        $avatar = UploadedFile::fake()->createWithContent('avatar.png', $pngBytes);
         $this->actingAs($user)->patch(route('profile.update'), [
             'name' => 'Nama Diubah',
             'email' => $user->email,
@@ -166,5 +193,15 @@ class SipinjamFoundationTest extends TestCase
         $this->assertSame('Nama Diubah', $user->name);
         $this->assertNotNull($user->avatar);
         Storage::disk('public')->assertExists($user->avatar);
+    }
+
+    public function test_database_seeder_runs_idempotently(): void
+    {
+        $this->seed();
+        $this->seed();
+
+        $this->assertDatabaseHas('users', ['email' => 'admin@ruangkampus.test']);
+        $this->assertDatabaseHas('users', ['email' => 'peminjam@ruangkampus.test']);
+        $this->assertSame(3, Room::count());
     }
 }

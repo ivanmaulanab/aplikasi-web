@@ -48,7 +48,14 @@ class PeminjamanSeeder extends Seeder
         ];
 
         foreach ($data as $item) {
-            Peminjaman::create($item);
+            Peminjaman::firstOrCreate(
+                [
+                    'nama_peminjam'  => $item['nama_peminjam'],
+                    'nama_barang'    => $item['nama_barang'],
+                    'tanggal_pinjam' => $item['tanggal_pinjam'],
+                ],
+                $item
+            );
         }
     }
 }
