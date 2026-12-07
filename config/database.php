@@ -97,6 +97,10 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            'options' => (string) env('DB_PORT', '5432') === '6543'
+                || str_contains((string) (env('DB_URL') ?: env('DATABASE_URL', '')), ':6543')
+                ? [PDO::ATTR_EMULATE_PREPARES => true]
+                : [],
         ],
 
         'sqlsrv' => [

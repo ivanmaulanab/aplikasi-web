@@ -2,16 +2,25 @@
 
 $configuredFilesystemDisk = env('FILESYSTEM_DISK');
 $production = env('APP_ENV') === 'production';
+$externalDisks = ['r2', 's3', 'supabase_public', 'supabase_private'];
 
-if ($production && ! in_array($configuredFilesystemDisk, ['r2', 's3'], true)) {
-    $configuredFilesystemDisk = 'r2';
+if ($production && ! in_array($configuredFilesystemDisk, $externalDisks, true)) {
+    $configuredFilesystemDisk = env('SUPABASE_S3_ENDPOINT') ? 'supabase_private' : 'r2';
 } else {
     $configuredFilesystemDisk ??= 'local';
 }
 
-$externalFilesystemDisk = in_array($configuredFilesystemDisk, ['r2', 's3'], true)
+$externalFilesystemDisk = in_array($configuredFilesystemDisk, $externalDisks, true)
     ? $configuredFilesystemDisk
     : null;
+
+$defaultPublicExternalDisk = in_array($externalFilesystemDisk, ['supabase_public', 'supabase_private'], true)
+    ? 'supabase_public'
+    : $externalFilesystemDisk;
+
+$defaultPrivateExternalDisk = in_array($externalFilesystemDisk, ['supabase_public', 'supabase_private'], true)
+    ? 'supabase_private'
+    : $externalFilesystemDisk;
 
 return [
 
@@ -36,8 +45,8 @@ return [
     */
 
     'uploads' => [
-        'public_disk' => env('UPLOAD_PUBLIC_DISK', $externalFilesystemDisk ?? 'public'),
-        'private_disk' => env('UPLOAD_PRIVATE_DISK', $externalFilesystemDisk ?? 'local'),
+        'public_disk' => env('UPLOAD_PUBLIC_DISK', $defaultPublicExternalDisk ?? 'public'),
+        'private_disk' => env('UPLOAD_PRIVATE_DISK', $defaultPrivateExternalDisk ?? 'local'),
     ],
 
     /*
@@ -87,6 +96,34 @@ return [
             'url' => env('R2_PUBLIC_URL', env('AWS_URL')),
             'endpoint' => env('R2_ENDPOINT', env('AWS_ENDPOINT')),
             'use_path_style_endpoint' => env('R2_USE_PATH_STYLE_ENDPOINT', true),
+            'visibility' => 'private',
+            'throw' => false,
+            'report' => false,
+        ],
+
+        'supabase_public' => [
+            'driver' => 's3',
+            'key' => env('SUPABASE_S3_ACCESS_KEY_ID', env('AWS_ACCESS_KEY_ID')),
+            'secret' => env('SUPABASE_S3_SECRET_ACCESS_KEY', env('AWS_SECRET_ACCESS_KEY')),
+            'region' => env('SUPABASE_S3_REGION', env('AWS_DEFAULT_REGION', 'ap-southeast-1')),
+            'bucket' => env('SUPABASE_PUBLIC_BUCKET', env('SUPABASE_S3_BUCKET', env('AWS_BUCKET'))),
+            'url' => env('SUPABASE_PUBLIC_URL', env('AWS_URL')),
+            'endpoint' => env('SUPABASE_S3_ENDPOINT', env('AWS_ENDPOINT')),
+            'use_path_style_endpoint' => true,
+            'visibility' => 'public',
+            'throw' => false,
+            'report' => false,
+        ],
+
+        'supabase_private' => [
+            'driver' => 's3',
+            'key' => env('SUPABASE_S3_ACCESS_KEY_ID', env('AWS_ACCESS_KEY_ID')),
+            'secret' => env('SUPABASE_S3_SECRET_ACCESS_KEY', env('AWS_SECRET_ACCESS_KEY')),
+            'region' => env('SUPABASE_S3_REGION', env('AWS_DEFAULT_REGION', 'ap-southeast-1')),
+            'bucket' => env('SUPABASE_PRIVATE_BUCKET', env('SUPABASE_S3_BUCKET', env('AWS_BUCKET'))),
+            'url' => env('SUPABASE_PRIVATE_URL', env('AWS_URL')),
+            'endpoint' => env('SUPABASE_S3_ENDPOINT', env('AWS_ENDPOINT')),
+            'use_path_style_endpoint' => true,
             'visibility' => 'private',
             'throw' => false,
             'report' => false,
